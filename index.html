@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mechanik Quiz - Multiplayer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Start Screen -->
+        <div id="start-screen" class="screen active">
+            <div class="content">
+                <h1 class="title">Mechanik Quiz</h1>
+                <p class="subtitle">Lerne Mechanik spielerisch!</p>
+                <div class="input-group">
+                    <input type="text" id="player-name" placeholder="Dein Name" maxlength="20" autocomplete="off">
+                </div>
+                <button class="btn btn-primary" id="start-btn">Start</button>
+            </div>
+        </div>
+
+        <!-- Menu Screen -->
+        <div id="menu-screen" class="screen">
+            <div class="content">
+                <h1 class="title">Willkommen, <span id="welcome-name"></span>!</h1>
+                
+                <div class="menu-section" id="party-selection">
+                    <div class="button-group">
+                        <button class="btn btn-secondary" id="create-party-btn">Party erstellen</button>
+                        <button class="btn btn-secondary" id="join-party-btn">Party beitreten</button>
+                    </div>
+                </div>
+
+                <div class="menu-section hidden" id="create-party-section">
+                    <div class="input-group">
+                        <input type="text" id="party-name-input" placeholder="Party Name" maxlength="20" autocomplete="off">
+                    </div>
+                    <button class="btn btn-primary" id="confirm-create-btn">Erstellen</button>
+                    <button class="btn btn-text" id="back-from-create-btn">Zurück</button>
+                </div>
+
+                <div class="menu-section hidden" id="join-party-section">
+                    <div class="input-group">
+                        <input type="text" id="join-party-input" placeholder="Party Name eingeben" maxlength="20" autocomplete="off">
+                    </div>
+                    <button class="btn btn-primary" id="confirm-join-btn">Beitreten</button>
+                    <button class="btn btn-text" id="back-from-join-btn">Zurück</button>
+                </div>
+
+                <div class="menu-section hidden" id="party-lobby">
+                    <h2 class="party-title">Party: <span id="current-party-name"></span></h2>
+                    
+                    <div class="difficulty-selector" id="difficulty-selector">
+                        <h3>Schwierigkeit:</h3>
+                        <div class="difficulty-buttons">
+                            <button class="btn btn-difficulty active" data-difficulty="easy">Leicht</button>
+                            <button class="btn btn-difficulty" data-difficulty="normal">Normal</button>
+                            <button class="btn btn-difficulty" data-difficulty="hard">Schwer</button>
+                        </div>
+                    </div>
+
+                    <div class="players-section">
+                        <h3>Spieler:</h3>
+                        <div id="players-list" class="players-list"></div>
+                    </div>
+
+                    <div class="lobby-actions">
+                        <button class="btn btn-primary hidden" id="start-quiz-btn">Quiz starten</button>
+                        <button class="btn btn-secondary" id="leave-party-btn">Party verlassen</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="screen">
+            <div class="player-names-display">
+                <div id="player-names-list" class="player-names-list"></div>
+            </div>
+            <div class="content">
+                <div class="quiz-header">
+                    <div class="question-counter">
+                        Frage <span id="current-question">1</span> / <span id="total-questions">10</span>
+                    </div>
+                </div>
+                
+                <div class="timer-display">
+                    <div class="current-player-turn">
+                        <span id="current-player-name">Player</span>'s Turn
+                    </div>
+                    <div class="timer-circle">
+                        <svg class="timer-svg" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="45" class="timer-background"></circle>
+                            <circle cx="50" cy="50" r="45" class="timer-progress" id="timer-progress"></circle>
+                        </svg>
+                        <div class="timer-text">
+                            <span id="timer-seconds">30</span>s
+                        </div>
+                    </div>
+                </div>
+
+                <div class="question-container">
+                    <h2 class="question-text" id="question-text"></h2>
+                    
+                    <div class="answers" id="answers-container"></div>
+                </div>
+
+                <div class="scores-panel">
+                    <h3>Punktestand:</h3>
+                    <div id="live-scores" class="live-scores"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- End Screen -->
+        <div id="end-screen" class="screen">
+            <div class="content">
+                <h1 class="title">Quiz beendet!</h1>
+                
+                <div class="winner-section" id="winner-section">
+                    <div class="trophy">🏆</div>
+                    <h2>Gewinner: <span id="winner-name"></span></h2>
+                </div>
+
+                <div class="final-scores">
+                    <h3>Endstand:</h3>
+                    <div id="final-scores-list" class="final-scores-list"></div>
+                </div>
+
+                <div class="end-actions">
+                    <button class="btn btn-primary hidden" id="restart-quiz-btn">Nochmal spielen</button>
+                    <button class="btn btn-secondary" id="back-to-menu-btn">Zurück zum Menü</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error/Info Messages -->
+        <div id="message-overlay" class="message-overlay hidden">
+            <div class="message-box">
+                <p id="message-text"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application -->
+    <script type="module" src="app.js"></script>
+</body>
+</html>

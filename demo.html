@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mechanik Quiz - Demo (Offline)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Start Screen -->
+        <div id="start-screen" class="screen active">
+            <div class="content">
+                <h1 class="title">Mechanik Quiz</h1>
+                <p class="subtitle">Lerne Mechanik spielerisch!</p>
+                <p style="opacity: 0.6; font-size: 0.9rem; margin: 1rem 0;">Demo-Version (Offline)</p>
+                <div class="input-group">
+                    <input type="text" id="player-name" placeholder="Dein Name" maxlength="20" autocomplete="off">
+                </div>
+                <button class="btn btn-primary" id="start-btn">Start</button>
+            </div>
+        </div>
+
+        <!-- Menu Screen -->
+        <div id="menu-screen" class="screen">
+            <div class="content">
+                <h1 class="title">Willkommen, <span id="welcome-name"></span>!</h1>
+                
+                <div class="menu-section" id="party-lobby">
+                    <h2 class="party-title">Solo-Spiel</h2>
+                    
+                    <div class="difficulty-selector" id="difficulty-selector">
+                        <h3>Schwierigkeit wählen:</h3>
+                        <div class="difficulty-buttons">
+                            <button class="btn btn-difficulty active" data-difficulty="easy">Leicht</button>
+                            <button class="btn btn-difficulty" data-difficulty="normal">Normal</button>
+                            <button class="btn btn-difficulty" data-difficulty="hard">Schwer</button>
+                        </div>
+                    </div>
+
+                    <div class="lobby-actions">
+                        <button class="btn btn-primary" id="start-quiz-btn">Quiz starten</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="screen">
+            <div class="content">
+                <div class="quiz-header">
+                    <div class="question-counter">
+                        Frage <span id="current-question">1</span> / <span id="total-questions">10</span>
+                    </div>
+                    <div class="timer-bar">
+                        <div class="timer-fill" id="timer-fill"></div>
+                    </div>
+                </div>
+
+                <div class="question-container">
+                    <h2 class="question-text" id="question-text"></h2>
+                    
+                    <div class="answers" id="answers-container"></div>
+                </div>
+
+                <div class="scores-panel">
+                    <h3>Deine Punkte:</h3>
+                    <div id="live-scores" class="live-scores">
+                        <div class="score-item">
+                            <span class="score-name" id="player-name-display"></span>
+                            <span class="score-value" id="current-score">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- End Screen -->
+        <div id="end-screen" class="screen">
+            <div class="content">
+                <h1 class="title">Quiz beendet!</h1>
+                
+                <div class="winner-section" id="winner-section">
+                    <div class="trophy">🎓</div>
+                    <h2>Gut gemacht, <span id="winner-name"></span>!</h2>
+                </div>
+
+                <div class="final-scores">
+                    <h3>Dein Ergebnis:</h3>
+                    <div id="final-scores-list" class="final-scores-list"></div>
+                    <p style="margin-top: 1rem; opacity: 0.8;">
+                        Richtige Antworten: <span id="correct-count">0</span> / <span id="total-count">10</span>
+                    </p>
+                </div>
+
+                <div class="end-actions">
+                    <button class="btn btn-primary" id="restart-quiz-btn">Nochmal spielen</button>
+                    <button class="btn btn-secondary" id="back-to-menu-btn">Zurück zum Menü</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Message Overlay -->
+        <div id="message-overlay" class="message-overlay hidden">
+            <div class="message-box">
+                <p id="message-text"></p>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { getQuestionsByDifficulty, shuffleAnswers } from './questions.js';
+
+        // Game State
+        let gameState = {
+            playerName: '',
+            difficulty: 'easy',
+            currentQuestionIndex: 0,
+            questions: [],
+            score: 0,
+            correctAnswers: 0,
+            timerInterval: null,
+            hasAnswered: false
+        };
+
+        // DOM Elements
+        const screens = {
+            start: document.getElementById('start-screen'),
+            menu: document.getElementById('menu-screen'),
+            quiz: document.getElementById('quiz-screen'),
+            end: document.getElementById('end-screen')
+        };
+
+        const startNameInput = document.getElementById('player-name');
+        const startBtn = document.getElementById('start-btn');
+        const welcomeName = document.getElementById('welcome-name');
+        const difficultyButtons = document.querySelectorAll('.btn-difficulty');
+        const startQuizBtn = document.getElementById('start-quiz-btn');
+        const currentQuestionEl = document.getElementById('current-question');
+        const totalQuestionsEl = document.getElementById('total-questions');
+        const timerFill = document.getElementById('timer-fill');
+        const questionText = document.getElementById('question-text');
+        const answersContainer = document.getElementById('answers-container');
+        const playerNameDisplay = document.getElementById('player-name-display');
+        const currentScoreEl = document.getElementById('current-score');
+        const winnerName = document.getElementById('winner-name');
+        const finalScoresList = document.getElementById('final-scores-list');
+        const correctCountEl = document.getElementById('correct-count');
+        const totalCountEl = document.getElementById('total-count');
+        const restartQuizBtn = document.getElementById('restart-quiz-btn');
+        const backToMenuBtn = document.getElementById('back-to-menu-btn');
+        const messageOverlay = document.getElementById('message-overlay');
+        const messageText = document.getElementById('message-text');
+
+        // Utility Functions
+        function showMessage(message, duration = 2000) {
+            messageText.textContent = message;
+            messageOverlay.classList.remove('hidden');
+            setTimeout(() => {
+                messageOverlay.classList.add('hidden');
+            }, duration);
+        }
+
+        function switchScreen(from, to) {
+            screens[from].classList.add('fade-out');
+            setTimeout(() => {
+                screens[from].classList.remove('active', 'fade-out');
+                screens[to].classList.add('active');
+            }, 300);
+        }
+
+        // Start Screen
+        startBtn.addEventListener('click', () => {
+            const name = startNameInput.value.trim();
+            if (!name) {
+                showMessage('Bitte gib einen Namen ein!');
+                return;
+            }
+            gameState.playerName = name;
+            welcomeName.textContent = name;
+            playerNameDisplay.textContent = name;
+            switchScreen('start', 'menu');
+        });
+
+        startNameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') startBtn.click();
+        });
+
+        // Difficulty Selection
+        difficultyButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                difficultyButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                gameState.difficulty = btn.dataset.difficulty;
+            });
+        });
+
+        // Start Quiz
+        startQuizBtn.addEventListener('click', () => {
+            gameState.questions = getQuestionsByDifficulty(gameState.difficulty, 10);
+            gameState.currentQuestionIndex = 0;
+            gameState.score = 0;
+            gameState.correctAnswers = 0;
+            currentScoreEl.textContent = '0';
+            switchScreen('menu', 'quiz');
+            showQuestion();
+        });
+
+        // Quiz Logic
+        function showQuestion() {
+            if (gameState.currentQuestionIndex >= gameState.questions.length) {
+                endQuiz();
+                return;
+            }
+
+            const question = shuffleAnswers(gameState.questions[gameState.currentQuestionIndex]);
+            gameState.hasAnswered = false;
+
+            currentQuestionEl.textContent = gameState.currentQuestionIndex + 1;
+            totalQuestionsEl.textContent = gameState.questions.length;
+            questionText.textContent = question.question;
+
+            answersContainer.innerHTML = '';
+            question.answers.forEach(answer => {
+                const btn = document.createElement('button');
+                btn.className = 'answer-btn';
+                btn.textContent = answer.text;
+                btn.addEventListener('click', () => selectAnswer(answer.correct, btn));
+                answersContainer.appendChild(btn);
+            });
+
+            startTimer();
+        }
+
+        function startTimer() {
+            const duration = 20000;
+            const startTime = Date.now();
+
+            if (gameState.timerInterval) {
+                clearInterval(gameState.timerInterval);
+            }
+
+            timerFill.style.width = '100%';
+
+            gameState.timerInterval = setInterval(() => {
+                const elapsed = Date.now() - startTime;
+                const remaining = Math.max(0, duration - elapsed);
+                const percentage = (remaining / duration) * 100;
+
+                timerFill.style.width = percentage + '%';
+
+                if (remaining <= 0) {
+                    clearInterval(gameState.timerInterval);
+                    if (!gameState.hasAnswered) {
+                        timeOut();
+                    }
+                }
+            }, 100);
+        }
+
+        function selectAnswer(isCorrect, btnElement) {
+            if (gameState.hasAnswered) return;
+
+            gameState.hasAnswered = true;
+            clearInterval(gameState.timerInterval);
+
+            const allButtons = answersContainer.querySelectorAll('.answer-btn');
+            allButtons.forEach(btn => btn.disabled = true);
+
+            if (isCorrect) {
+                btnElement.classList.add('correct');
+                gameState.score += 100;
+                gameState.correctAnswers++;
+                currentScoreEl.textContent = gameState.score;
+            } else {
+                btnElement.classList.add('wrong');
+                allButtons.forEach(btn => {
+                    const btnText = btn.textContent;
+                    const question = gameState.questions[gameState.currentQuestionIndex];
+                    const correctAnswer = question.answers.find(a => a.correct);
+                    if (btnText === correctAnswer.text) {
+                        btn.classList.add('correct');
+                    }
+                });
+            }
+
+            setTimeout(() => {
+                gameState.currentQuestionIndex++;
+                showQuestion();
+            }, 2500);
+        }
+
+        function timeOut() {
+            gameState.hasAnswered = true;
+            const allButtons = answersContainer.querySelectorAll('.answer-btn');
+            allButtons.forEach(btn => btn.disabled = true);
+            showMessage('Zeit abgelaufen!', 1500);
+
+            setTimeout(() => {
+                gameState.currentQuestionIndex++;
+                showQuestion();
+            }, 2000);
+        }
+
+        function endQuiz() {
+            clearInterval(gameState.timerInterval);
+            switchScreen('quiz', 'end');
+            showFinalScores();
+        }
+
+        function showFinalScores() {
+            winnerName.textContent = gameState.playerName;
+            correctCountEl.textContent = gameState.correctAnswers;
+            totalCountEl.textContent = gameState.questions.length;
+
+            const percentage = (gameState.correctAnswers / gameState.questions.length) * 100;
+            let message = '';
+            
+            if (percentage === 100) message = '🌟 Perfekt! Mechanik-Meister!';
+            else if (percentage >= 80) message = '🎉 Sehr gut!';
+            else if (percentage >= 60) message = '👍 Gut gemacht!';
+            else if (percentage >= 40) message = '💪 Nicht schlecht!';
+            else message = '📚 Weiter üben!';
+
+            finalScoresList.innerHTML = `
+                <div class="final-score-item winner">
+                    <div>
+                        <span class="score-name">${gameState.playerName}</span>
+                    </div>
+                    <span class="score-value">${gameState.score} Punkte</span>
+                </div>
+                <p style="margin-top: 1rem; font-size: 1.2rem;">${message}</p>
+            `;
+        }
+
+        restartQuizBtn.addEventListener('click', () => {
+            switchScreen('end', 'menu');
+        });
+
+        backToMenuBtn.addEventListener('click', () => {
+            switchScreen('end', 'menu');
+        });
+
+        console.log('✅ Mechanik Quiz Demo geladen!');
+        console.log('ℹ️  Dies ist eine Offline-Demo-Version.');
+        console.log('📖 Für Multiplayer siehe README.md');
+    </script>
+</body>
+</html>

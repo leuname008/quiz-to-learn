@@ -1,0 +1,24 @@
+{
+  "name": "mechanik-quiz",
+  "version": "1.0.0",
+  "description": "Online multiplayer quiz game for learning Mechanik concepts",
+  "main": "index.html",
+  "scripts": {
+    "dev": "npx serve .",
+    "preview": "npx serve .",
+    "deploy": "echo 'Ready for deployment! See README.md for deployment options.'"
+  },
+  "keywords": [
+    "quiz",
+    "game",
+    "education",
+    "mechanik",
+    "physics",
+    "multiplayer",
+    "firebase"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {},
+  "dependencies": {}
+}
